@@ -1,0 +1,266 @@
+<?php
+//== Root directory 설정
+$serverNameArr = explode("/",str_replace($_SERVER['DOCUMENT_ROOT'], "", __DIR__));
+$serverName = $serverNameArr[1];
+
+include_once $_SERVER['DOCUMENT_ROOT']."/$serverName/lib/define.html" ;
+session_start();
+header("Content-Type:text/html;charset=utf-8") ;
+
+ini_set("display_errors", 1);
+error_reporting(E_ALL ^ E_NOTICE);
+
+//== 로그 처리
+regBillLog($_SESSION['sess_AID'], $_SESSION['sess_ANM'],$_SESSION['sess_SEQ']);
+
+//== 세션값이 없을 경우 로그아웃
+if(empty($_SESSION['sess_AID']))
+{
+	session_destroy();
+	echo "
+		<script>
+			location.href='".REL_DIR."/login.html';
+		</script>";
+	exit;
+}
+?>
+<!doctype html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Print</title>
+    <link rel="stylesheet" href="./css/common.css">
+    <script src="https://use.fontawesome.com/72561c7928.js"></script>
+    <style>
+    body { position: relative; width: 100%; height: 100%; margin: 0; padding: 0; background-color: #ddd; }
+    #img { width: 16px !important; height: 16px; vertical-align: middle; }
+    table { border-collapse: collapse; border-spacing: 0; }
+    td { vertical-align: middle; text-align: cetner; }
+    tr { height: 60px; }
+    * { box-sizing: border-box; -moz-box-sizing: border-box; }
+    .paper {
+        width: 210mm; min-height: 297mm;
+        padding: 3mm 15mm 15mm 15mm;
+        margin: 10mm auto; border-radius: 5px; background: #fff;
+        box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+        padding: 2cm; padding: 10mm 15mm 15mm 15mm; margin: 1cm auto;
+        border: 1px #000000 solid;
+    }
+    .content { padding: 0; height: 257mm; }
+    @page { size: A4; margin: 0; }
+    .content img { width: 100%; }
+    .printBtn, .printBtn:visited {
+        display: block; width: 100px; padding: 35px 0px; background: #999;
+        font-size: 16px; color: #FFF; text-decoration: none; text-align: center;
+        -webkit-border-radius: 5px; -moz-border-radius: 5px; border-radius: 5px;
+        position: fixed; top: 2mm; right: 4mm;
+    }
+    .printBtn:hover { background-color: #333; }
+    iframe { border: none; overflow: hidden; }
+    h1 { text-align: center; font-size: 21pt; margin-bottom: 10mm; }
+    h2 { font-size: 12pt; margin-bottom: 1mm; }
+    h3 { border: 1px solid #333; background: #ccc; font-size: 10pt; margin: 0; padding: 1mm 2mm; }
+    h4 { font-size: 10pt; padding: 0; margin: 0; margin-bottom: 1mm; font-weight: normal; font-family: serif; }
+    .box { border: 1px solid #333; border-top: none; padding: 1mm 3mm; margin-bottom: 1mm; }
+    p { font-size: 9pt; font-family: serif; margin: 0; padding: 0; margin-bottom: 1mm; }
+    @media print {
+        html, body { width: 210mm; height: 297mm; background: #fff; }
+        .paper {
+            margin: 0; padding: 15mm; border: initial; border-radius: initial;
+            width: initial; min-height: initial; box-shadow: initial; background: initial;
+            page-break-after: always;
+        }
+        .printBtn { display: none; }
+    }
+    </style>
+</head>
+
+<body>
+    <a href="javascript:window.print()" class="printBtn">출력하기</a>
+    <div class="paper">
+        <div class="content">
+
+            <?php
+			//== 급여 데이터 조회 (기존 billPrint_new3.html 과 동일 소스)
+			$sql = "select * from $billDataTbl where db_state = 'Y'
+								and seq = '$billData_seq'
+								order by seq desc ";
+			$res = mysqli_query($cCon, $sql) or errDsp(mysqli_error($cCon));
+			$row = mysqli_fetch_array($res);
+
+			$month = $row['month'] ;
+			$name  = $row['name'] ;
+			$join_date = $row['join_date'] ;
+			$position  = $row['position'] ;
+			$dept = $row['dept'] ;
+			$new_flag = $row['new_flag'] ;
+			$emp_code = ($new_flag == "Y") ? $row['emp_code'] : "" ;
+			$nowDate = date("Y년 m월 d일");
+			$year = substr($row['created_at'], 0, 4);
+			if($month == "12") $year = $year - 1 ;
+
+			//================================================================
+			// 소속(부서) → 명세서 양식 선택
+			//   data/급여명세서 수정/급여지급명세서 (*).pdf · 급여내역서Template (*).xlsx 기준
+			//================================================================
+			if     (strpos($dept, '화폐박물관') !== false) $deptGroup = 'money';
+			elseif (strpos($dept, '과학관')     !== false) $deptGroup = 'science';
+			else                                           $deptGroup = 'head';   // 본사 기본
+
+			// 금액 컬럼(천단위 콤마) / 그 외(근태·시간)는 원본 그대로
+			$moneyCols = array('s_ki','e_time','s_sang','s_sik','s_car','research',
+				's_yj','s_yg','s_hy','s_syk','r_time','s_total',
+				'd_so','d_jiso','d_kuk','d_kun','d_ko','d_jang','d_hak','d_etc',
+				'jungdo','jungdoji','d_total','chain');
+			$v = array();
+			foreach ($row as $k => $val) {
+				if (!is_string($k)) continue;
+				$v[$k] = in_array($k, $moneyCols) ? @number_format($val) : $val ;
+			}
+			$v[''] = '' ;  // 전용 컬럼이 아직 없는 항목(업무수당·언어수당 등)
+
+			//== 소속별 항목 정의 : array(라벨, bill_data 컬럼)
+			//   컬럼 '' = 전용 컬럼 미정(현재 데이터 없음) → 값 빈칸, 추가 시 컬럼 신설 필요
+			$specs = array(
+				'head' => array(
+					'pay'  => array(
+						array('기본급','s_ki'), array('직책수당','e_time'), array('식대','s_sik'),
+						array('차량유지비','s_car'), array('연구수당','research'),
+						array('연장근로수당','s_yj'), array('야간근로수당','r_time'),
+						array('출장비','s_hy'), array('연차수당','s_yg'),
+					),
+					'ded'  => array(
+						array('소득세','d_so'), array('지방소득세','d_jiso'), array('국민연금','d_kuk'),
+						array('건강보험','d_kun'), array('장기요양보험','d_jang'), array('고용보험','d_ko'),
+						array('기타공제','jungdo'), array('건강보험연말정산','jungdoji'),
+					),
+					'work' => array(
+						array('근로일수','working_day'), array('근로시간','working_hour'),
+						array('연장근로시간','yj_hour'), array('야간근로시간','yg_hour'),
+						array('통상시급','sigup'),
+					),
+				),
+				'science' => array(
+					'pay'  => array(
+						array('기본급','s_ki'), array('직책수당','e_time'), array('식대','s_sik'),
+						array('연장근로수당','s_yj'), array('휴일근로수당','s_syk'),
+						array('출장비','s_hy'), array('연차수당','s_yg'), array('상여금','s_sang'),
+					),
+					'ded'  => array(
+						array('소득세','d_so'), array('지방소득세','d_jiso'), array('국민연금','d_kuk'),
+						array('건강보험','d_kun'), array('장기요양보험','d_jang'), array('고용보험','d_ko'),
+						array('건강보험연말정산','jungdoji'),
+					),
+					'work' => array(
+						array('근로일수','working_day'), array('근로시간','working_hour'),
+						array('주휴시간','jh_hour'), array('연장근로시간','yj_hour'),
+						array('휴일근로시간','hy_hour'), array('통상시급','sigup'),
+					),
+				),
+				'money' => array(
+					'pay'  => array(
+						array('기본급','s_ki'), array('직책수당','e_time'),
+						array('업무수당',''), array('언어수당',''), array('식대','s_sik'),
+						array('휴일근로수당','s_syk'), array('출장비','s_hy'),
+						array('연차수당','s_yg'), array('상여금','s_sang'),
+					),
+					'ded'  => array(
+						array('소득세','d_so'), array('지방소득세','d_jiso'), array('국민연금','d_kuk'),
+						array('건강보험','d_kun'), array('장기요양보험','d_jang'), array('고용보험','d_ko'),
+						array('건강보험연말정산','jungdoji'),
+					),
+					'work' => array(
+						array('근로일수','working_day'), array('근로시간','working_hour'),
+						array('주휴시간','jh_hour'), array('휴일근로시간','hy_hour'),
+						array('통상시급','sigup'),
+					),
+				),
+			);
+			$spec = $specs[$deptGroup];
+			?>
+
+            <div class="tit">
+                <div class="tit_left">
+                    <h2>급여지급명세서</h2>
+                    <p class="tit_day"><?=$year?>년 <?=$month?>월</p>
+                </div>
+                <div class="tit_right">
+                    <ul>
+                        <li>소 속</li>
+                        <li><strong>㈜에프엔제이</strong></li>
+                        <li>부 서</li>
+                        <li><?=$dept?></li>
+                        <li>직 위</li>
+                        <li><?=$position?></li>
+                        <li>성 명</li>
+                        <li><?=$name?></li>
+                        <li>입사일</li>
+                        <li><?=$join_date?></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="payout"><h3>1. 실 지급액</h3></div>
+            <div class="payout_txt">
+                <ul><li>지급 합계</li><li class="money"><?= $v['s_total'] ?></li></ul>
+                <ul><li>공제 합계</li><li class="money"><?= $v['d_total'] ?></li></ul>
+                <ul><li>실 수령액</li><li class="money"><?= $v['chain'] ?></li></ul>
+            </div>
+
+            <div class="payout"><h3>2. 지급 내역</h3></div>
+            <div class="payment_history">
+                <div class="box_history history_left">
+                    <h4>지급항목</h4>
+                    <ul>
+                        <?php foreach ($spec['pay'] as $it) { ?>
+                        <li><?= $it[0] ?></li>
+                        <li class="money"><?= $v[$it[1]] ?></li>
+                        <?php } ?>
+                        <li class="total">지급합계</li>
+                        <li class="money total"><?= $v['s_total'] ?></li>
+                    </ul>
+                </div>
+                <div class="box_history history_right">
+                    <h4>공제항목</h4>
+                    <ul>
+                        <?php foreach ($spec['ded'] as $it) { ?>
+                        <li><?= $it[0] ?></li>
+                        <li class="money"><?= $v[$it[1]] ?></li>
+                        <?php } ?>
+                        <li class="total">공제합계</li>
+                        <li class="money total"><?= $v['d_total'] ?></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="payout"><h3>3. 근태 내역</h3></div>
+            <div class="work_time">
+                <div class="detail_time">
+                    <ul>
+                        <?php foreach ($spec['work'] as $it) { ?>
+                        <li><p><?= $it[0] ?></p></li>
+                        <?php } ?>
+                    </ul>
+                    <ul>
+                        <?php foreach ($spec['work'] as $it) { ?>
+                        <li><p class="money"><?= $v[$it[1]] ?></p></li>
+                        <?php } ?>
+                    </ul>
+                </div>
+            </div>
+
+            <div style="height:1px;"></div>
+
+            <div class="txt_bottom">
+                <p>귀하의 노고에 대단히 감사드립니다.</p>
+                <p><?= $nowDate ?></p>
+                <p style="height:30px;">㈜에프엔제이 대표이사 <span>정재엽</span><img class="sign" src="./images/sign.png" alt="sign" style="width:80px;"></p>
+                <img src="./images/FNJ_logo2023.png" alt="fnj_logo">
+            </div>
+
+        </div>
+    </div>
+</body>
+
+</html>
