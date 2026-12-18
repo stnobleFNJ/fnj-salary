@@ -111,6 +111,7 @@ if(empty($_SESSION['sess_AID']))
 			// 금액 컬럼(천단위 콤마) / 그 외(근태·시간)는 원본 그대로
 			$moneyCols = array('s_ki','e_time','s_sang','s_sik','s_car','research',
 				's_yj','s_yg','s_hy','s_syk','r_time','s_total',
+				's_night','s_holiday','s_work','s_lang',
 				'd_so','d_jiso','d_kuk','d_kun','d_ko','d_jang','d_hak','d_etc',
 				'jungdo','jungdoji','d_total','chain');
 			$v = array();
@@ -127,7 +128,7 @@ if(empty($_SESSION['sess_AID']))
 					'pay'  => array(
 						array('기본급','s_ki'), array('직책수당','e_time'), array('식대','s_sik'),
 						array('차량유지비','s_car'), array('연구수당','research'),
-						array('연장근로수당','s_yj'), array('야간근로수당','r_time'),
+						array('연장근로수당','s_yj'), array('야간근로수당','s_night'),
 						array('출장비','s_hy'), array('연차수당','s_yg'),
 					),
 					'ded'  => array(
@@ -144,7 +145,7 @@ if(empty($_SESSION['sess_AID']))
 				'science' => array(
 					'pay'  => array(
 						array('기본급','s_ki'), array('직책수당','e_time'), array('식대','s_sik'),
-						array('연장근로수당','s_yj'), array('휴일근로수당','s_syk'),
+						array('연장근로수당','s_yj'), array('휴일근로수당','s_holiday'),
 						array('출장비','s_hy'), array('연차수당','s_yg'), array('상여금','s_sang'),
 					),
 					'ded'  => array(
@@ -161,8 +162,8 @@ if(empty($_SESSION['sess_AID']))
 				'money' => array(
 					'pay'  => array(
 						array('기본급','s_ki'), array('직책수당','e_time'),
-						array('업무수당',''), array('언어수당',''), array('식대','s_sik'),
-						array('휴일근로수당','s_syk'), array('출장비','s_hy'),
+						array('업무수당','s_work'), array('언어수당','s_lang'), array('식대','s_sik'),
+						array('휴일근로수당','s_holiday'), array('출장비','s_hy'),
 						array('연차수당','s_yg'), array('상여금','s_sang'),
 					),
 					'ded'  => array(
