@@ -1,0 +1,424 @@
+<?php
+//== Root directory 설정
+$serverNameArr = explode("/",str_replace($_SERVER['DOCUMENT_ROOT'], "", __DIR__));
+$serverName = $serverNameArr[1];
+
+include_once $_SERVER['DOCUMENT_ROOT']."/$serverName/lib/define.html" ;
+
+//== header 
+include_once ROOT_DIR."/inc/header.html" ;
+
+//=== 상단 menu / link 
+include_once ROOT_DIR."/inc/topContent.html" ;
+
+$page_title = "통계관리"; 
+$page_subTitle = "통계자료 관리";
+$page_subTitle_script = "엑셀 일괄등록"; 
+
+$page_subTitle02 = ""; 
+
+//== 로그 처리
+regBillLog($_SESSION['sess_AID'], $_SESSION['sess_ANM'],$_SESSION['sess_SEQ']);
+?>
+
+
+<!-- page content -->
+<div class="right_col" role="main">
+	<div class="">
+		<div class="page-title">
+			<div class="title_left">
+				<h3><?= $page_title ?></h3>
+			</div>
+			<div class="title_right">
+			</div>
+		</div>
+		<div class="clearfix">
+		</div>
+		
+			
+			<div class="row">
+				<div class="col-md-12 col-sm-12 ">
+					<div class="x_panel">
+						<div class="x_title">
+							<h2>등록하기 <small>엑셀파일을 등록합니다.</small></h2>
+							<ul class="nav navbar-right panel_toolbox">
+								<li><a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+								</li>
+								<li class="dropdown">
+								<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false"><i class="fa fa-wrench"></i></a>
+								<ul class="dropdown-menu" role="menu">
+									<li><a class="dropdown-item" href="#">Settings 1</a>
+									</li>
+									<li><a class="dropdown-item" href="#">Settings 2</a>
+									</li>
+								</ul>
+								</li>
+							</ul>
+							<div class="clearfix">
+							</div>
+						</div>
+
+
+						<form id="classForm" name='classForm' method='post' action='procBillRegExl.php' enctype='multipart/form-data' data-parsley-validate class="form-horizontal form-label-left" target="ifrm">
+						<input type=hidden name=mode value='xls'>
+						<div class="x_content">
+
+
+							
+							<div class="item form-group">
+							  <label class="col-form-label col-md-3 col-sm-3 label-align" for="userName">
+								급여 타입 <span class="required">*</span>
+							  </label>
+								
+								<div class="btn-group btn-group-toggle" data-toggle="buttons" >
+									<?
+									$idx = 0 ;
+									foreach($billTypeArr as $k => $v)
+									{
+										$idx ++ ;
+										
+										unset($chk, $active) ;
+
+										if( empty($bill_type))
+										{
+											if("근로소득" == $v) 
+											{
+												$chk = "checked" ;
+												$active = "active" ;
+											}
+										}
+										else 
+										{
+											if("$bill_type" == $v) 
+											{
+												$chk = "checked" ;
+												$active = "active" ;
+											}
+										}
+										?>
+
+										<label class="btn btn-info <?=$active?>">
+											<input type="radio" name="bill_type" autoschoollete="off" value="<?=$v?>" <?=$chk?> > <?= $v ?>
+										</label>
+
+										<?
+									}
+									?>
+									</div>
+							</div>
+							
+
+
+							<br/>
+							<div class="item form-group">
+								<label class="col-form-label col-md-3 col-sm-3 label-align">
+								양식 다운로드 </label>
+								<div class="col-md-6 col-sm-6 pt-2">
+									<!--<a href="Template.xlsx">엑셀파일 샘플 (Template.xlsx)</a>-->
+
+									<a href="billTemplate.xlsx">엑셀파일 샘플 (billTemplate.xlsx)</a>
+								</div>
+							</div>
+							
+
+							<div class="item form-group">
+							  <label class="col-form-label col-md-3 col-sm-3 label-align" for="userName">
+								 지급월 <span class="required">*</span>
+							  </label>
+							  <div class="col-md-6 col-sm-6 ">
+								  <div class="row" style="margin-left:0px;">
+									<input type="text" name="month" value="<?= $mRow['month'] ?>"  id="month" class="form-control" style="width:50px;" pattern="[0-9]+"> 
+								  </div>
+							  </div>
+							</div>
+
+
+							<div class="item form-group">
+							  <label class="col-form-label col-md-3 col-sm-3 label-align" for="userName">
+								 등록명 <span class="required">*</span>
+							  </label>
+							  <div class="col-md-6 col-sm-6 ">
+								<input type="text" name="title" value="<?= $mRow['title'] ?>"  id="title" class="form-control">
+							  </div>
+							</div>
+
+							
+							<div class="item form-group">
+								<label class="col-form-label col-md-3 col-sm-3 label-align" for="last-name">
+								파일업로드 <span class="required">*</span>
+								</label>
+								<div class="col-md-6 col-sm-6 ">
+									<div class="custom-file">
+										<input type="file" name='xlsFile' class="custom-file-input" id="customFile" accept=".xls,.xlsx,.csv">
+										<label class="custom-file-label" for="customFile">Choose file</label>
+									</div>
+								</div>
+							</div>
+						</form>
+						<div class="ln_solid">
+						</div>
+						<div class="item form-group">
+							<div class="col-md-6 col-sm-6 offset-md-3">
+								<!--<button type="submit" class="btn btn-success" onclick="handleBatchSubmit()">등록</button>-->
+								<button type="submit" class="btn btn-success" onclick="chkForm(this);return false;">등록</button>
+							</div>
+						</div>
+					</div>
+					
+					
+				</div>
+			</div>
+		</div>
+
+		
+
+		<?php
+		if($_SERVER['REMOTE_ADDR'] == LOCAL_ADDR)
+		{
+			echo " <iframe style='background:#ffffff;' width='800' height='600' frameborder='1' id='ifrm' name='ifrm' scrolling='auto'></iframe> ";
+		}
+		else 
+		{
+			echo " <iframe style='background:#ffffff;' width='0' height='0' frameborder='1' id='ifrm' name='ifrm' scrolling='auto'></iframe> ";
+		}
+		?>
+
+
+
+		
+					
+		<!-- /page content -->
+
+        </div></div>
+		<!-- footer content -->
+        <?php
+			include_once ROOT_DIR."/inc/footer.html" ;
+		?>
+        <!-- /footer content -->
+      </div>
+    </div>
+	
+
+	<?php
+		include_once ROOT_DIR."/lib/js.html" ;
+	?>
+    
+
+
+<script>
+	$(document).ready(function() {
+
+		var setting = {
+			height : 200,
+			minHeight: null,
+			maxHeight: null,
+			focus : true,
+			lang : 'ko-KR',    
+			toolbar : toolbar
+		};
+		$('#summernote1').summernote({height:200});
+
+		$('#summernote2').summernote({height:100});
+
+		$('#summernote3').summernote({height:100});
+	});
+
+	// get
+	var markupStr = $('#summernote').summernote('code');
+	//alert(markupStr);
+
+	// set
+	//var markupStr = 'hello world';
+	//$('#summernote1').summernote('code', markupStr);
+</script>
+
+
+<script>
+
+	//== ifram에서 호출 
+	function childPnoti(title, content, type, time) {
+		goClassNotice(title,content,type, time);
+	}
+
+
+	//== ifram에서 호출 
+	function childPnoti600(title, content, type, time) {
+		goClassNotice600(title,content,type, time);
+	}
+
+	
+	//== ifram에서 호출 
+	function childCall() {
+		goClassNotice('저장완료','기관 저장이 완료되었습니다','success');
+	}
+
+
+	//== submit
+	function chkForm(frm) {
+
+		var fileCheck = document.getElementById("customFile").value;
+		var title = document.getElementById("title").value;
+		var month = document.getElementById("month").value;
+
+		if(!title){
+			goClassNotice('입력 오류','등록명을 입력해주세요','error', 1200);
+			return false;
+		} 
+		else if(!month){
+			goClassNotice('입력 오류','지급월을 입력해주세요','error', 1200);
+			return false;
+		} 
+		else if(!fileCheck){
+			goClassNotice('첨부파일 오류','첨부파일을 선택해주세요','error', 1200);
+			return false;
+		}
+
+
+		if(confirm('등록 하시겠습니까?')) {
+			frm.submit();
+		}
+	}
+
+
+	function modifyManager(seq)
+	{
+		if(confirm('수정하시겠습니까?'))location.href='./regUser.html?mode=modify&seq='+seq;
+		
+		return false;
+	}
+
+
+	
+
+  //===== 삭제 처리
+  function delManager(id) {
+
+	if(!confirm('삭제 하시겠습니까?')) {
+		return false;
+	}
+    
+    var url = "<?=REL_DIR?>/ajax/ajax_regUser.html";
+    $.ajax({
+      type: "POST",
+      url: url,
+      data: {
+        mode: 'del',
+        seq: id,
+      },
+      dataType: 'json',
+	  //dataType: 'text',
+      success: function (result) {
+        
+        //alert(result);
+        //alert(result.success);
+        if (result.success == "delete") {
+          
+		  goClassNotice('삭제완료','관리자가 삭제되었습니다','success');
+
+
+          document.location = '<?=REL_DIR?>/user/regUser.html';
+          return;
+        } else {
+          goClassNotice('삭제가 실패하였습니다.', 'error');
+        }
+        
+        
+      },
+      error: function (e) {
+        alert('connect fail');
+      },
+    });
+  }
+
+
+
+	//== 영어입력 체크 
+	$(document).ready(function(){
+		$("input[name=user_id]").keyup(function(event){ 
+			if (!(event.keyCode >=37 && event.keyCode<=40)) {
+				var inputVal = $(this).val();
+				$(this).val(inputVal.replace(/[^a-z0-9]/gi,''));
+			}		
+		});
+	});
+
+
+	//== submit
+	function regUser() {
+
+		var frm = document.regUserForm ;
+		var user_name = document.getElementById("user_name").value;
+		var addr = document.getElementById("addr").value;
+
+		var user_name = document.getElementById("user_name").value;
+		var user_id = document.getElementById("user_id").value;
+		var user_password = document.getElementById("user_password").value;
+
+		var cellphone = document.getElementById("cellphone").value;
+		var email = document.getElementById("email").value;
+
+		var mode = document.getElementById("mode").value;
+
+
+		if(mode == "new") var cfm = "등록 하시겠습니까?";
+		else if(mode == "modify") var cfm = "수정 하시겠습니까?";
+
+		if(!user_name){
+			goClassNotice('입력 오류','이름을 입력해주세요','error', 700);
+			document.getElementById("user_name").focus();
+			return false;
+		}
+		
+		else if(!user_id){
+			goClassNotice('입력 오류','아이디를 입력해주세요','error', 700);
+			document.getElementById("user_id").focus();
+			return false;
+		}
+		else if(!user_password){
+			goClassNotice('입력 오류','패스워드를 입력해주세요','error', 700);
+			document.getElementById("user_password").focus();
+			return false;
+		}
+		else if(!cellphone){
+			goClassNotice('입력 오류','핸드폰 번호를 입력해주세요','error', 700);
+			document.getElementById("cellphone").focus();
+			return false;
+		}
+		else if(!email){
+			goClassNotice('입력 오류','이메일을 입력해주세요','error', 700);
+			document.getElementById("email").focus();
+			return false;
+		}
+
+		else if(confirm(cfm)) {
+			frm.target = "ifrm"   ;
+			frm.submit();
+		}
+	}
+
+
+	//== input radio 전체삭제 처리 
+	$('#isDelete').click(function () {
+	  // getter
+	  var radioVal = $('input[name="isDelete"]:checked').val();
+	 
+	  if(radioVal == "delAll")
+		{
+			goClassNotice('확인해주세요','기존데이터가 모두 삭제됩니다.','info', 2200);
+
+		}
+
+	});
+
+
+	//== input file 처리 
+	$(".custom-file-input").on("change", function() {
+	  var fileName = $(this).val().split("\\").pop();
+	  $(this).siblings(".custom-file-label").addClass("selected").html(fileName);
+	});
+</script>	
+
+   
+	
+  </body>
+</html>

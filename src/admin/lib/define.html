@@ -1,0 +1,232 @@
+<?php
+
+//**************** http 접속정보 설정 ************************//
+session_start();
+header("Content-Type:text/html;charset=utf-8");
+
+ini_set("display_errors", 1);
+error_reporting(E_ALL ^ E_NOTICE);
+//**************** http 접속정보 설정 ************************//
+
+
+
+//**************** 환경 상수 설정 ************************//
+//== ROOT_DIR 설정
+$serverNameArr = explode("/", str_replace($_SERVER['DOCUMENT_ROOT'], "", __DIR__));
+$serverName = $serverNameArr[1];
+
+define('ROOT_DIR', $_SERVER['DOCUMENT_ROOT'] . '/' . $serverName); // 절대경로
+define('REL_DIR', '/' . $serverName); // 상대경로
+
+
+
+define('Display_URL', 'https://fnjcdn.cafe24.com/'); // 노출된 URL
+//**************** 환경 상수 설정 ************************//
+
+$is_admin = false;
+if ((int)$_SESSION['sess_ALV'] < 5) {
+    $is_admin = true;
+}
+
+
+//**************** 디비프리픽스 설정 ************************//
+define('PREDB', '25DB'); // 디비 프리픽스 설정
+
+define('PREDB23', '23DB'); // 이전 디비 프리픽스 설정
+
+define('PREDB24', '24DB'); // 24DB 디비 프리픽스 설정
+
+$reportTbl = PREDB . "_report";  // 2024 추진현황 보고
+$reportDataTbl = PREDB . "_report_data";  // 2024 추진현황 보고
+
+$boardOpCsuTbl = PREDB . "_board_op_csu";
+$boardOpCsuReplyTbl = PREDB . "_board_op_csu_reply";
+
+$boardReturnEquipTbl = PREDB . "_board_return_equip";
+
+$boardReturnEquipTbl = PREDB . "_board_return_equip";
+$boardReturnEquipReplyTbl = PREDB . "_board_return_equip_reply";
+
+$teacherCurrerLog = PREDB . "_teacher_currer_log";  // 수료증 로그
+
+$boardZoneLog = PREDB . "_board_zone_log";  // 체험존 로그
+
+$boardZone = PREDB . "_board_zone";  // 체험존 리스트 관리
+
+$siCheckTbl = PREDB . "_si_check";  // 시니어 인턴쉽 출석체크
+
+$agreeTbl = PREDB . "_agreement";  // 코로나 건강상태 제공동의서
+
+$niaSpotTbl = PREDB . "_nia_spot";  // nia 배움터 관리 
+$niaSpotFileTbl = PREDB . "_nia_spot_file";  // nia 배움터 파일 관리
+
+
+$boardNotice20201Tbl = PREDB . "_board_notice_2021";  // 공지사항
+$boardNoticeTbl = PREDB . "_board_notice";  // 공지사항
+$boardCoopTbl = PREDB . "_board_coop";  // 소통게시판
+$boardCoopReplyTbl = PREDB . "_board_coop_reply";  // 소통응답용
+
+$boardPds2021Tbl = PREDB . "_board_psd_2021";  // 교안 및 양식
+$boardPromotion2021Tbl = PREDB . "_board_promotion_2021";  // 홍보자료
+
+$boardPdsTbl = PREDB . "_board_psd";  // 교안 및 양식
+$boardPromotionTbl = PREDB . "_board_promotion";  // 홍보자료
+
+$boardPdsTbl23 = PREDB23 . "_board_psd";  // 교안 및 양식
+$boardPromotionTbl23 = PREDB23 . "_board_promotion";  // 홍보자료
+
+$boardPdsTbl24 = PREDB24 . "_board_psd";  // 교안 및 양식
+$boardPromotionTbl24 = PREDB24 . "_board_promotion";  // 홍보자료
+
+
+
+$boardQnaTbl = PREDB . "_board_qna";  // qna 게시판
+$boardQnaReplyTbl = PREDB . "_board_qna_reply";  // qna 응답용
+
+$estiTbl = PREDB . "_esti";  // 통계목록
+$estiDataTbl = PREDB . "_esti_data";  // 통계 데이터
+
+
+$statActTbl = PREDB . "_stat_act";  // 배움터 실시 통계목록
+$statActDataTbl = PREDB . "_stat_act_data";  //배움터 실시 통계 데이터
+
+$statPlanTbl = PREDB . "_stat_plan";  // 배움터 계획 통계목록
+$statPlanDataTbl = PREDB . "_stat_plan_data";  //배움터 계획 통계 데이터
+
+
+//=== 급여정보는 연차와 상관없이 유지
+$billNewTbl = PREDB23 . "_bill_new";  // 2021 1130 신규 급여명세서  - 신규 데이터 형식 적용
+$billDataNewTbl = PREDB23 . "_bill_data_new";  //  2021 1130 신규 통계 데이터
+
+
+
+$billTbl = PREDB23 . "_bill";  // 급여명세서
+$billDataTbl = PREDB23 . "_bill_data";  // 통계 데이터
+
+
+$boardOpCoopTbl = PREDB . "_board_op_coop";  // 강사 서포터즈 소통게시판
+$boardOpCoopReplyTbl = PREDB . "_board_op_coop_reply";  // 강사 서포터즈 소통응답용
+
+$boardDomainTbl = PREDB . "_board_domain";  // 강사 서포터즈 소통게시판
+$boardDomainReplyTbl = PREDB . "_board_domain_reply";  // 강사 서포터즈 소통게시판
+
+//$boardNoticeTcTbl = PREDB."_board_notice_tc" ;  // 강사/서포터즈 공지사항 공지사항
+
+$boardTCTbl = PREDB . "_board_tc";  // 강사/서포터즈 공지 게시판
+$boardTcReplyTCTbl = PREDB . "_board_tc_reply";  // 강사/서포터즈 공지 댓글 게시판
+
+
+
+$boardTCTbl24 = PREDB24 . "_board_tc";  // 24년도 강사/서포터즈 공지 게시판
+$boardTcReplyTCTbl24 = PREDB24 . "_board_tc_reply"; //24년도 강사/서포터즈 공지 댓글 게시판
+
+
+$boardTCTbl23 = PREDB23 . "_board_tc";  // 강사/서포터즈 공지 게시판
+$boardTcReplyTCTbl23 = PREDB23 . "_board_tc_reply";  // 강사/서포터즈 공지 댓글 게시판
+
+$boardTCTbl22 = PREDB23 . "_board_tc";  // 강사/서포터즈 공지 게시판
+$boardTcReplyTCTbl22 = PREDB23 . "_board_tc_reply";  // 강사/서포터즈 공지 댓글 게시판
+
+
+
+$boardVisitTbl = PREDB . "_board_visit";  // 찾아가는 공지 게시판
+$boardVisitReplyTbl = PREDB . "_board_visit_reply";  // 찾아가는 공지 댓글 게시판
+
+
+
+$boardAllTbl = PREDB . "_board_all";  // 강사 전일제/서포터즈 공지 게시판
+$boardAllReplyTbl = PREDB . "_board_all_reply";  // 강사 전일제/서포터즈 공지 게시판
+
+
+$boardFaqTbl = PREDB . "_board_faq";  //  Faq 게시판
+
+
+$boardEquipTbl = PREDB . "_board_equip";  // 기자재 신청 
+$boardEquipReplyTbl = PREDB . "_board_equip_reply";  // 기자재 신청 답변
+
+
+$boardCertiTbl = PREDB . "_board_certi";  // 증명서 발급
+$boardCertiReplyTbl = PREDB . "_board_certi_reply";  // 증명서 발급 답변
+
+
+
+
+$spotTbl = PREDB . "_spot";  // 배움터 
+$spotCandiTbl = PREDB . "_spot_candi";  // 배움터 신청
+
+$spotAssignTbl = PREDB . "_spot_assign";  // 배움터 강사/서포터즈 배정
+
+
+$qrCheckTbl = PREDB . "_qrcheck";  // 배움터 신청
+
+
+//== 연속성 유지
+$managerTbl = PREDB23 . "_manager";
+
+$logTbl = PREDB . "_log";
+$compTbl = PREDB . "_comp";  // 업체 테이블
+$opTbl = PREDB . "_op";  // 업체 담당자 테이블
+
+$schoolTbl = PREDB . "_school";  // 학교 테이블
+$teacherTbl = "FNJ" . "_teacher";  // 강사/교사 테이블
+
+$userTbl = PREDB . "_user";  // 학생 테이블
+
+$fileTbl = PREDB . "_upload_file";  // 업로드 데이터 테이블
+$fileTbl23 = PREDB23 . "_upload_file";  // 업로드 데이터 테이블
+$fileTbl24 = PREDB24 . "_upload_file";  // 2024 업로드 데이터 테이블 
+
+$file2021Tbl = PREDB . "_upload_file_2021";  // 2021 업로드 데이터 테이블
+
+$classTbl = PREDB . "_class";  // 교실 테이블
+
+$contentTbl = PREDB . "_content";  // 콘텐츠 테이블
+$contentChapterTbl = PREDB . "_content_chapter";  // 콘텐츠 차시 테이블
+
+
+$examItemTbl = PREDB . "_exam_item";  // 문항 아이템
+$examTbl = PREDB . "_exam";  // 문제지
+$examStateTbl = PREDB . "_exam_state";  // 문제지 임시저장
+
+$examResultTbl = PREDB . "_exam_result";  // 문제지
+$examQuestionTbl = PREDB . "_exam_question";  // 문제지
+
+
+
+$boardPDSTbl = PREDB . "_board_pds";  // 자료실 
+$boardPDSTbl = PREDB . "_board_pds";  // 자료실 
+
+
+$userLogTbl = PREDB . "_user_log";  // 사용자로그 
+$userLogTbl = PREDB . "_user_log";  // 사용자로그 
+
+$illegalLogTbl = PREDB . "_illegal_log";  // 불법 접속 사용자로그 
+
+$billLogTbl = PREDB . "_bill_log";  // 급여 접속 사용자로그 
+
+
+$boardEduPictureTbl = PREDB . "_board_edu_picture";  // 강사 서포터즈 소통게시판
+
+$boardGalleryTbl = PREDB . "_board_gallery";  // 사진업로드 게시판
+
+
+//**************** 디비프리픽스 설정 ************************//
+
+
+
+//== 상태변수 관련
+include_once ROOT_DIR . "/inc/conf.html";
+
+//== 라이브러리 관련
+include_once ROOT_DIR . "/lib/lib.html";
+
+//== ftp 관련
+include_once ROOT_DIR . "/lib/ftpConf.html";
+
+
+$ftp_server = "fnj.i234.me";
+$ftp_user_name = "zotnlnn";
+$ftp_user_pass = "!rkffkvkrhtm12";
+$ftp_port = 2122;
+define("REMOTE_LOCATION", "/web/cdn_server/api/digital"); //CDN
+define("NAS_LOCATION", "https://fnj.i234.me"); //NAS 경로

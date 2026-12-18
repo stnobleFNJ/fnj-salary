@@ -1,0 +1,522 @@
+<?php
+//== Root directory 설정
+$serverNameArr = explode("/",str_replace($_SERVER['DOCUMENT_ROOT'], "", __DIR__));
+$serverName = $serverNameArr[1];
+
+include_once $_SERVER['DOCUMENT_ROOT']."/$serverName/lib/define.html" ;
+session_start();
+header("Content-Type:text/html;charset=utf-8") ;
+
+ini_set("display_errors", 1);
+error_reporting(E_ALL ^ E_NOTICE);
+
+
+//== 로그 처리
+regBillLog($_SESSION['sess_AID'], $_SESSION['sess_ANM'],$_SESSION['sess_SEQ']);
+
+
+//== 세션값이 없을 경우 로그아웃
+if(empty($_SESSION['sess_AID']))
+{
+    session_destroy();
+
+    echo "
+		<script>
+			location.href='".REL_DIR."/login.html';
+		</script>";
+
+    exit;
+}
+
+?>
+<!doctype html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Print</title>
+    <link rel="stylesheet" href="./css/common.css">
+    <script src="https://use.fontawesome.com/72561c7928.js"></script>
+    <style>
+        body {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            background-color: #ddd;
+        }
+
+        #img {
+            width: 16px !important;
+            height: 16px;
+            vertical-align: middle;
+        }
+
+        table {
+            border-collapse: collapse;
+            border-spacing: 0;
+        }
+
+        td {
+            vertical-align: middle;
+            text-align: cetner;
+        }
+
+        tr {
+            height: 60px;
+        }
+
+        * {
+            box-sizing: border-box;
+            -moz-box-sizing: border-box;
+        }
+
+        .paper {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 15mm;
+            /* set contents area */
+            margin: 10mm auto;
+            border-radius: 5px;
+            background: #fff;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+            padding: 2cm;
+            margin: 1cm auto;
+            border: 1px #000000 solid;
+        }
+
+        .content {
+            padding: 0;
+            height: 257mm;
+        }
+
+        @page {
+            size: A4;
+            margin: 0;
+        }
+
+        .content img {
+            width: 100%;
+        }
+
+        .printBtn,
+        .printBtn:visited {
+            display: block;
+            width: 100px;
+            padding: 35px 0px;
+            background: #999;
+            font-size: 16px;
+            color: #FFF;
+            text-decoration: none;
+            text-align: center;
+            -webkit-border-radius: 5px;
+            -moz-border-radius: 5px;
+            border-radius: 5px;
+            position: fixed;
+            top: 2mm;
+            right: 4mm;
+        }
+
+        .printBtn:hover {
+            background-color: #333;
+        }
+
+        iframe {
+            border: none;
+            overflow: hidden;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 21pt;
+            margin-bottom: 10mm;
+        }
+
+        h2 {
+            font-size: 12pt;
+            margin-bottom: 1mm;
+        }
+
+        h3 {
+            border: 1px solid #333;
+            background: #ccc;
+            font-size: 10pt;
+            margin: 0;
+            padding: 1mm 2mm;
+        }
+
+        h4 {
+            font-size: 10pt;
+            padding: 0;
+            margin: 0;
+            margin-bottom: 1mm;
+            font-weight: normal;
+            font-family: serif;
+        }
+
+        .box {
+            border: 1px solid #333;
+            border-top: none;
+            padding: 1mm 3mm;
+            margin-bottom: 1mm;
+        }
+
+        p {
+            font-size: 9pt;
+            font-family: serif;
+            margin: 0;
+            padding: 0;
+            margin-bottom: 1mm;
+        }
+
+        .tts1 {
+            margin-bottom: 5mm;
+        }
+
+        .tts1 thead {
+            background: #484848;
+        }
+
+        .tts1 thead tr th {
+            color: #FFF;
+            padding: 10px 0px;
+            border: 1px solid #FFF;
+            border-bottom: 2px solid #FFF;
+        }
+
+        .tts1 tbody {
+            background: #ffffff;
+        }
+
+        .tts1 tbody tr td {
+            color: #000000;
+            padding: 10px 0px;
+            border: 1px solid #FFF;
+            text-align: center;
+        }
+
+        .tts1 tbody tr:nth-child(odd) {
+            background: #cae4ff;
+        }
+
+
+        .t1 tbody {
+            background: #ffffff;
+        }
+
+        .t1 tbody tr td {
+            color: #000000;
+            padding: 10px 0px;
+            border: 1px solid black;
+            text-align: center;
+        }
+
+
+
+        @media print {
+
+            html,
+            body {
+                width: 210mm;
+                height: 297mm;
+                background: #fff;
+            }
+
+            .paper {
+                margin: 0;
+                padding: 15mm;
+                border: initial;
+                border-radius: initial;
+                width: initial;
+                min-height: initial;
+                box-shadow: initial;
+                background: initial;
+                page-break-after: always;
+            }
+
+            .printBtn {
+                display: none;
+            }
+        }
+
+
+        .my-hr3 {
+            border-top: 4px solid black;
+            height: 1px;
+            background: #000000;
+        }
+
+
+        .my-hr4 {
+            border-top: 2px solid black;
+            height: 1px;
+            background: #262626;
+        }
+
+        .my-hr2 {
+            display: block;
+            border: black 0 none;
+            border-top: black 1px solid;
+            border-bottom: black 3px solid;
+            height: 7px;
+        }
+
+
+        .subT {
+            font-size: 22pt;
+            padding: 0;
+            margin: 0;
+            margin-bottom: 1mm;
+            font-weight: normal;
+            font-family: serif;
+        }
+
+        .subT2 {
+            font-size: 26pt;
+            padding: 0;
+            margin: 0;
+            margin-bottom: 1mm;
+            font-weight: normal;
+            font-family: serif;
+        }
+
+        .titleT {
+            font-size: 32pt;
+            padding: 0;
+            margin: 0;
+            margin-bottom: 1mm;
+            font-weight: normal;
+            font-family: serif;
+        }
+
+        .boldT {
+            font-weight: bold;
+            font-family: serif;
+        }
+    </style>
+
+
+
+
+</head>
+
+
+
+<body>
+<a href="javascript:window.print()" class="printBtn">출력하기</a>
+<div class="paper">
+
+    <div class="content">
+
+        <?
+        //testing_dsp("post") ;
+        $sql = "select * from $billDataTbl where db_state = 'Y' 								
+								and seq = '$billData_seq'
+								order by seq  desc  ";
+
+
+        $res = mysqli_query($cCon, $sql)  or errDsp(mysqli_error($cCon)); ;
+        $cnt = mysqli_num_rows($res) ;
+        //testing_dsp($sql) ;
+
+        $row =  mysqli_fetch_array($res) ;
+
+
+        $month  =  $row['month'] ;
+        $name  =  $row['name'] ;
+        $ssn  =  $row['ssn'] ;
+        $join_date  =  $row['join_date'] ;
+        $out_date  =  $row['out_date'] ;
+        $cellphone  =  $row['cellphone'] ;
+        $position  =  $row['position'] ;
+        $dept  =  $row['dept'] ;
+        $s_ki  =  @number_format($row['s_ki']) ;
+        $s_sang  =  @number_format($row['s_sang']) ;
+        $s_sik  =  @number_format($row['s_sik']) ;
+        $s_car  =  @number_format($row['s_car']) ;
+        $s_syk  =  @number_format($row['s_syk']) ;
+        $s_total  =  @number_format($row['s_total']) ;
+        $d_kuk  =  @number_format($row['d_kuk']) ;
+        $d_kun  =  @number_format($row['d_kun']) ;
+        $d_ko  =  @number_format($row['d_ko']) ;
+        $d_jang  =  @number_format($row['d_jang']) ;
+        $d_so  =  @number_format($row['d_so']) ;
+        $d_jiso  =  @number_format($row['d_jiso']) ;
+        $d_hak  =  @number_format($row['d_hak']) ;
+        $d_etc  =  @number_format($row['d_etc']) ;
+        $d_sun  =  @number_format($row['d_sun']) ;
+        $d_total  =  @number_format($row['d_total']) ;
+        $chain  =  @number_format($row['chain']) ;
+
+        $new_flag  =  $row['new_flag'] ;
+
+        $working_day  =  $row['working_day'] ;
+        $working_hour  =  $row['working_hour'] ;
+        $jh_hour  =  $row['jh_hour'] ;
+        $yj_hour  =  $row['yj_hour'] ;
+        $yg_hour  =  $row['yg_hour'] ;
+        $hy_hour  =  $row['hy_hour'] ;
+
+        $s_yj  =  @number_format($row['s_yj']) ;
+        $s_yg  =  @number_format($row['s_yg']) ;
+        $s_hy  =  @number_format($row['s_hy']) ;
+
+        //$s_yj  =  $row['s_yj'] ;
+        //$s_yg  =  $row['s_yg'] ;
+        //$s_hy  =  $row['s_hy'] ;
+
+
+        $research  =  @number_format($row['research']) ;
+        $jungdo =  @number_format($row['jungdo']) ;
+        $jungdoji  =  @number_format($row['jungdoji']) ;
+
+
+
+        $sigup  =  @number_format($row['sigup']) ;
+        $comment  =  $row['comment'] ;
+
+        if($new_flag == "Y") $emp_code  =  $row['emp_code'] ;
+        else $emp_code  =  "" ;
+
+
+        $nowDate = date("Y년 m월 d일"); ;
+
+        $tem = $row['created_at'] ;
+        $year = substr($tem, 0,4);
+
+        if($month == "12") $year = $year -1 ;
+        ?>
+
+        <div class="tit">
+            <div class="tit_left">
+                <h2>급여지급명세서</h2>
+                <p class="tit_day"><?=$year?>년 <?=$month?>월</p>
+            </div>
+            <div class="tit_right">
+                <ul>
+                    <li>소 속</li>
+                    <li><strong>㈜에프엔제이</strong></li>
+                    <li>성 명</li>
+                    <li>
+                        <?=$name?>
+                    </li>
+                    <li>사 번</li>
+                    <li>
+                        <?=$emp_code?>
+                    </li>
+                    <li>입사일</li>
+                    <li><?=$join_date?></li>
+                    <li>직 위</li>
+                    <li>
+                        <?=$position?>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <div class="payout" style="">
+            <h3>1. 실 지급액</h3>
+        </div>
+        <div class="payout_txt">
+            <ul>
+                <li>지급 합계</li>
+                <li class="money"><?= $s_total  ?></li>
+            </ul>
+            <ul>
+                <li>공제 합계</li>
+                <li class="money"><?= $d_total  ?></li>
+            </ul>
+            <ul>
+                <li>실 수령액</li>
+                <li class="money"><?= $chain  ?></li>
+            </ul>
+        </div>
+        <div class="payout">
+            <h3>2. 지급 내역</h3>
+        </div>
+        <div class="payment_history">
+            <div class="box_history history_left">
+                <h4>지급항목</h4>
+                <ul>
+                    <li>기본급여</li>
+                    <li class="money"><?= $s_ki  ?></li>
+                    <li>상 여 금</li>
+                    <li class="money"><?= $s_sang  ?></li>
+                    <li>식 대</li>
+                    <li class="money"><?= $s_sik  ?></li>
+                    <li>차량유지</li>
+                    <li class="money"><?= $s_car  ?></li>
+
+                    <li>연장근로수당</li>
+                    <li class="money"><?= $s_yj  ?></li>
+                    <li>교육수당</li>
+                    <li class="money"><?= $s_yg  ?></li>
+
+                    <li>기타수당</li>
+                    <li class="money">0</li>
+                    <li>연구수당</li>
+                    <li class="money"><?= $researchDDD  ?></li>
+
+                    <li class="total">지급합계</li>
+                    <li class="money total"><?= $s_total  ?></li>
+                </ul>
+            </div>
+            <div class="box_history history_right">
+                <h4>공제항목</h4>
+                <ul>
+                    <li>소 득 세</li>
+                    <li class="money"><?= $d_so  ?></li>
+                    <li>지방소득세</li>
+                    <li class="money"><?= $d_jiso  ?></li>
+                    <li>고용보험</li>
+                    <li class="money"><?= $d_ko  ?></li>
+                    <li>국민연금</li>
+                    <li class="money"><?= $d_kuk  ?></li>
+                    <li>건강보험</li>
+                    <li class="money"><?= $d_kun  ?></li>
+                    <li>장기요양보험</li>
+                    <li class="money"><?= $d_jang  ?></li>
+
+                    <li> 기타공제</li>
+                    <li class="money"><?= $jungdo  ?></li>
+
+                    <li> </li>
+                    <li class="money"><?= $jungdojiDD  ?></li>
+
+                    <li class="total">공제합계</li>
+                    <li class="money total"><?= $d_total  ?></li>
+                </ul>
+            </div>
+        </div>
+        <div class="work_time">
+            <div class="detail_time">
+                <ul>
+                    <li><p>근로일수</p></li>
+                    <li><p>근로시간</p></li>
+                    <li><p>주휴시간</p></li>
+                    <li><p></p></li>
+                </ul>
+                <ul>
+                    <li><P class="money"><?= $working_day  ?></P></li>
+                    <li><P class="money"><?= $working_hour  ?></P></li>
+                    <li><P class="money"><?= $jh_hour  ?></P></li>
+                    <li><P class="money"></P></li>
+                </ul>
+            </div>
+        </div>
+
+        <div style="height:1px;"></div>
+
+        <div class="txt_bottom">
+            <p>귀하의 노고에 대단히 감사드립니다.</p>
+            <p><?= $nowDate ?></p>
+            <p style="height:30px;">㈜에프엔제이 대표이사 <span>정재엽</span><img class="sign" src="./images/sign.png" alt="sign" style="width:80px;"></p>
+            <img src="./images/FNJ_logo2023.png" alt="fnj_logo">
+        </div>
+
+    </div>
+</div>
+
+</body>
+
+</html>

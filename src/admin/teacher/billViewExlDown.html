@@ -1,0 +1,478 @@
+<?php
+$serverNameArr = explode("/",str_replace($_SERVER['DOCUMENT_ROOT'], "", __DIR__));
+$serverName = $serverNameArr[1];
+
+include_once $_SERVER['DOCUMENT_ROOT']."/$serverName/lib/define.html" ;
+
+//== 로그 처리
+regBillLog($_SESSION['sess_AID'], $_SESSION['sess_ANM'],$_SESSION['sess_SEQ']);
+
+
+ini_set("display_errors", 1);
+error_reporting(E_ALL ^E_WARNING ^ E_NOTICE ^ E_DEPRECATED  ^ E_USER_DEPRECATED);
+
+mysqli_query($cCon,"set names utf8;");
+
+
+//== 세션값이 없을 경우 로그아웃
+if($_SESSION['sess_AID'] != "masterFNJ")
+{
+	session_destroy();
+
+	echo "
+		<script>
+                 alert('세션이 만료되었습니다. 다시 로그인해주세요.') ;
+			location.href='".REL_DIR."/login.html';
+		</script>";
+
+	exit;
+}
+
+
+if($mode != "excel_down") {
+	
+	
+	$Today = Date("Ymdhis");
+	$xls_filename = "통계자료_교육계획_".$Today.".xls";
+	$table_title = "통계자료 교육계획 ".$Today;
+	
+	header("Content-type: application/vnd.ms-excel; charset=utf-8");
+	header("Content-type: application/x-msexcel");
+	header("Content-Disposition: attachment; filename=$xls_filename");
+	Header("Content-Transfer-Encoding: binary");
+	Header("Pragma: no-cache");
+	Header("Expires: 0");
+
+	echo "<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\"></head><body>";
+
+	
+}
+
+?>
+
+
+
+<style>
+<!--table
+@page
+	{margin:3.0in .75in 3.0in .75in;
+	mso-header-margin:.5in;
+	mso-footer-margin:.5in;
+	mso-data-placement:same-cell;} 
+
+
+.naive
+{mso-number-format:'\@';}
+
+
+.temp_table 
+	{ border: 1px;
+	border-width:2px; 
+	border-color:black; 
+	border-style:solid;
+	border-collapse: collapse ;
+	font-size:9pt;
+	table-layout:fixed;
+}
+
+.tr15
+	{font-size:22pt;
+	 background:#CCFFFF;
+
+}
+
+.tr12
+	{font-size:12pt;
+	background:#CCFFFF;
+}
+
+
+.td15
+	{font-size:15pt;
+}
+
+
+td {font-size:9pt;}
+
+
+.moccatd
+	{font-size:10pt ;
+	color:#FFFFFF ;
+	font-weight:bold ;
+	background:#438787 ;
+	border-width:1px; 
+	border-color:#1D3838; 
+	border-style:solid;
+}
+
+.normaltd
+	{font-size:8pt ;
+	color:#000000 ;
+}
+		
+
+
+br {mso-data-placement:same-cell;}
+
+.top_left_td 
+	{border: 1px ;
+	border-width:5px; 
+	border-color:blue; 
+	border-style:dotted;
+	border-top:none
+	border-left:none
+}
+
+.bottom_left_td 
+	{border: 1px ;
+	border-width:5px; 
+	border-color:blue; 
+	border-style:dotted;
+	border-bottom:none
+	border-left:none
+}
+
+.left_td
+	{border: 10px;
+	border-width:1px; 
+	border-color:blue; 
+	border-style:dotted;
+	border-top:none
+	border-left:none
+}
+
+.border0
+	{
+	border-width:0px; 
+	border-top:none ;
+	border-left:none;
+	border-right:none;
+	border-bottom:none;
+	font-size:15pt;
+	color:white;
+}
+
+.web_border0
+	{
+	border-width:0px; 
+	border-top:none ;
+	border-left:none;
+	border-right:none;
+	border-bottom:none;
+	font-size:12pt;
+	color:white;
+	font-weight:bold ;
+}
+
+
+.blue_border
+	{border: 10px;
+	border-width:1px; 
+	border-color:#005500;
+	font-size:10pt;
+	
+}
+	
+-->
+</style>
+
+
+
+<table>
+		<tr><td bgcolor=#ecf5ff colspan=5 align=center>
+			<h3 class="cap_title_a">   <?=$table_title?> </h3>
+		</td><tr>
+	</table>
+
+
+<?
+
+
+$sql = "select * from $boardCoopTbl where db_state = 'Y' order by seq   ";
+$res = mysqli_query($cCon, $sql)  or errDsp(mysqli_error($cCon)); ;
+
+$cnt = mysqli_num_rows($res) ;
+
+?>
+
+<table width='100%'   border=1 bordercolor=#919191 border=2px>
+
+                        <tr class="display-8">
+						  <th >번호</th>	
+						  <th style="width:1100px;">배움터명</th>
+						  <th>합계:총교육시간</th>
+						  <th>합계:정원</th>
+						  <th>합계:신청인원</th>
+                        </tr>
+                    
+
+					<?php
+					//testing_dsp("post");
+
+
+						$sql = "select distinct(spot_name) from $estiDataTbl 
+								where db_state = 'Y' 
+									and edu_seq = '$seq'
+								
+								order by seq    ";
+						$res = mysqli_query($cCon, $sql)  or errDsp(mysqli_error($cCon)); ;
+						$cnt = mysqli_num_rows($res) ;
+						//testing_dsp($sql) ;
+
+						
+
+						//exit;
+
+
+						
+					?>
+                     
+					  <?php 
+						while($row =  mysqli_fetch_array($res))
+						{
+							$spot_name = $row['spot_name'] ;
+
+							//=== 총교육 시간 
+							unset($tRow, $sql ) ;
+
+							$sql = "select sum(total_edu_hour)
+										from  $estiDataTbl where db_state='Y' 
+												and spot_name = '$spot_name'
+												and edu_seq = '$seq' 
+							" ;
+
+							$tRow = getRow2Sql($sql) ;
+							$teh = $tRow[0] ;
+							////testing_dsp("[$teh]$sql");
+
+							//=== 정원
+							unset($tRow, $sql ) ;
+
+							$sql = "select sum(capa)
+										from  $estiDataTbl where db_state='Y' 
+												and spot_name = '$spot_name'
+												and edu_seq = '$seq' 
+							" ;
+
+							$tRow = getRow2Sql($sql) ;
+							$capa = $tRow[0] ;
+							////testing_dsp("[$capa]$sql");
+
+							//=== 신청인원
+							unset($tRow, $sql ) ;
+
+							$sql = "select sum(capa_apply)
+										from  $estiDataTbl where db_state='Y' 
+												and spot_name = '$spot_name'
+												and edu_seq = '$seq' 
+							" ;
+
+							$tRow = getRow2Sql($sql) ;
+							$capa_apply = $tRow[0] ;
+							////testing_dsp("[$capa_apply]$sql");
+
+
+
+							//== 배움터 정보와 일치하는지 확인 
+							$clr_spot_name = clearStr($spot_name) ;
+							$csSql  = "select * from $spotTbl where db_state='Y'
+											and replace(org_name,' ','') = '$clr_spot_name'
+							" ;
+							
+							unset($spCnt, $spDsp);
+							$spCnt = getCnt2Sql($csSql) ;
+							
+							if(!empty($spCnt)) 
+							{
+								$spRow = getRow2Sql($csSql) ;
+								$sp_seq = $spRow['seq'] ; 
+
+								$spDsp = "" ;
+								$spCheck = "Y" ;
+							}
+							else  
+							{
+								$spDsp = "<font color='#ff0000'>[배움터 미등록]</font>" ;
+								$spCheck = "N" ;
+							}
+							
+							////testing_dsp("[$spCnt]$csSql") ;
+
+												  
+					?>
+                        <tr>
+						  <td class=""> <?= $cnt ?> </td>	
+						  <td class=""> <?= $spot_name ?> &nbsp;&nbsp; <?= $spDsp?> </td>	
+						
+						  <td style="font-weight: 200;"> <?= $teh ?>	 </td>
+						  <td> <?= $capa ?>	 </td>
+						  <td> <?= $capa_apply ?></td>
+                        </tr>
+
+						
+									<?
+										$sql = "select distinct(t_name) from $estiDataTbl 
+												where db_state = 'Y' 
+													and spot_name = '$spot_name'
+													and edu_seq = '$seq'												
+												order by t_name    ";
+
+										$iRes = mysqli_query($cCon, $sql)  or errDsp(mysqli_error($cCon)); ;
+										//testing_dsp($sql) ;
+
+
+										while($iRow =  mysqli_fetch_array($iRes))
+										{
+											$t_name = $iRow['t_name'] ;
+
+											//=== 총교육 시간 
+											unset($tRow, $sql ) ;
+
+											$sql = "select sum(total_edu_hour)
+														from  $estiDataTbl where db_state='Y' 
+																and spot_name = '$spot_name'
+																and edu_seq = '$seq' 
+																and t_name = '$t_name'
+											" ;
+
+											$tRow = getRow2Sql($sql) ;
+											$teh = $tRow[0] ;
+											////testing_dsp("[$teh]$sql");
+
+											//=== 정원
+											unset($tRow, $sql ) ;
+
+											$sql = "select sum(capa)
+														from  $estiDataTbl where db_state='Y' 
+																and spot_name = '$spot_name'
+																and edu_seq = '$seq' 
+																and t_name = '$t_name'
+											" ;
+
+											$tRow = getRow2Sql($sql) ;
+											$capa = $tRow[0] ;
+											////testing_dsp("[$capa]$sql");
+
+											//=== 신청인원
+											unset($tRow, $sql ) ;
+
+											$sql = "select sum(capa_apply)
+														from  $estiDataTbl where db_state='Y' 
+																and spot_name = '$spot_name'
+																and edu_seq = '$seq' 
+																and t_name = '$t_name'
+											" ;
+
+											$tRow = getRow2Sql($sql) ;
+											$capa_apply = $tRow[0] ;
+											////testing_dsp("[$capa_apply]$sql");
+
+
+											//=== 강사 정보 추출 
+
+											unset($t_seq, $tc_cellphone , $tc_email, $tc_teacher_type, $tInfoDsp ) ;
+
+											if(!empty($spCnt)) //== 배움터 정보가 있으면 
+											{
+												$clr_spot_name = clearStr($spot_name) ;
+
+												$tSql = "select * from $spotAssignTbl where db_state='Y'
+																and  replace(spot_name,' ','')  = '$clr_spot_name'
+																and teacher_name = '$t_name'
+														" ;
+
+
+												//testing_dsp("$tSql");
+
+												
+												$tRow = getRow2Sql($tSql) ;
+												$t_seq = $tRow['teacher_seq'] ;
+
+
+												$tcRow = getTeacherBySeq($t_seq) ;
+												$tc_cellphone = $tcRow['cellphone'];
+												$tc_email = $tcRow['email'];
+												$tc_teacher_type = $tcRow['teacher_type'];
+
+												$tc_work_type = $tcRow['work_type'];
+
+												if(!empty($tc_cellphone))
+												{
+													$tInfoDsp = "($tc_teacher_type/$tc_work_type) &nbsp; [ $tc_cellphone / $tc_email ]";
+												}
+												else 
+												{
+													$tInfoDsp=  "<font color='#ff0000'>[배움터에 할당된 강사정보가 없습니다]</font>" ;
+												}
+												
+
+											}
+											else  
+											{
+												unset($teSql, $spDsp);
+
+												$teSql = "select * from $teacherTbl where db_state='Y'
+																and name = '$t_name'
+												" ;
+
+												$teCnt = getCnt2Sql($teSql) ;
+
+												//testing_dsp("ㅅ : [$teCnt] $teSql");
+
+												
+												if(empty($t_name))
+												{
+													$tInfoDsp=  "<font color='#ff0000'>[ 강사가 배정되지 않았습니다. ]</font>" ;
+												}
+												else if(empty($teCnt)) //== 값이 없으면
+												{
+													$tInfoDsp=  "<font color='#ff0000'>[ 일치하는 강사정보가 없습니다 ]</font>" ;
+												}
+												else if($teCnt >= 2) //== 2명이상 이면
+												{
+													$tInfoDsp=  "<font color='#3333cc'>[ 2명 이상의 강사가 일치합니다 ]</font>" ;
+												}
+												else if($teCnt == "1") 
+												{
+													$teRow = getRow2Sql($teSql) ;
+													$tc_cellphone = $teRow['cellphone'];
+													$tc_email = $teRow['email'];
+													$tc_teacher_type = $teRow['teacher_type'];
+
+													$tc_work_type = $tcRow['work_type'];
+
+													$tInfoDsp = "($tc_teacher_type/$tc_work_type) &nbsp; [ $tc_cellphone / $tc_email ]";
+												}
+
+											}
+
+
+
+											echo "
+												<tr>
+							  					    <td class='' style='text-align:right;'> <i class='fa fa-info'></i> </td>	
+													<td style='width:1000px;'>$t_name $tInfoDsp</td>
+													<td>$teh</td>
+													<td>$capa</td>
+													<td>$capa_apply</td>
+												</tr>
+												
+
+											";
+
+										}
+
+
+
+									?>
+										
+
+						  
+						
+
+
+					 <?php
+						$cnt --;
+					 }
+					 ?>
+                    </table>

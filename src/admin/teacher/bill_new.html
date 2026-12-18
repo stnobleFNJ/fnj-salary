@@ -1,0 +1,319 @@
+<?php
+//== Root directory 설정
+$serverNameArr = explode("/",str_replace($_SERVER['DOCUMENT_ROOT'], "", __DIR__));
+$serverName = $serverNameArr[1];
+
+include_once $_SERVER['DOCUMENT_ROOT']."/$serverName/lib/define.html" ;
+
+//== header 
+include_once ROOT_DIR."/inc/header.html" ;
+
+//=== 상단 menu / link 
+include_once ROOT_DIR."/inc/topContent.html" ;
+
+//== 관리자 체크 
+include_once ROOT_DIR."/lib/adminCheck.html" ;
+
+
+$page_title = "급여관리"; 
+$page_subTitle = "급여관리"; 
+$page_subTitle_script = ""; 
+
+$page_subTitle02 = ""; 
+
+
+
+//== 세션값이 없을 경우 로그아웃
+if($_SESSION['sess_AID'] != "masterFNJ")
+{
+	session_destroy();
+
+	echo "
+		<script>
+                 alert('세션이 만료되었습니다. 다시 로그인해주세요.') ;
+			location.href='".REL_DIR."/login.html';
+		</script>";
+
+	exit;
+}
+
+
+
+
+//== 로그 처리
+regBillLog($_SESSION['sess_AID'], $_SESSION['sess_ANM'],$_SESSION['sess_SEQ']);
+?>
+
+
+
+
+        <!-- page content -->
+        <div class="right_col" role="main">
+          <div class="">
+            <div class="page-title">
+              <div class="title_left">
+                <h3><?= $page_title ?> <small></small></h3>
+              </div>
+
+              
+            </div>
+
+            <div class="clearfix"></div>
+
+            <div class="row">
+              <div class="col-md-12 col-sm-12 ">
+                <div class="x_panel">
+                  <div class="x_title">
+                    <h2><?= $page_subTitle ?><small></small>  </h2>
+                    <ul class="nav navbar-right panel_toolbox">
+
+
+
+					  <button onclick="location.href='billRegExl_new.html'" type="button" class="btn btn-round btn-secondary btn-sm">급여 엑셀등록</button>   
+					 <!-- <button onclick="location.href='billReg.html'" type="button" class="btn btn-round btn-secondary btn-sm">배움터 개별등록</button>-->
+                      
+					  <li><a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                      </li>
+                      <li class="dropdown">
+					  	
+                        <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-expanded="false"><i class="fa fa-wrench"></i></a>
+                        <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                            <a class="dropdown-item" href="#">Settings 1</a>
+                            <a class="dropdown-item" href="#">Settings 2</a>
+                          </div>
+                      </li>
+                    </ul>
+                    <div class="clearfix"></div>
+                  </div>
+                  <div class="x_content">
+                      <div class="row">
+                          <div class="col-sm-12">
+                            <div class="card-box table-responsive">
+                    <p class="text-muted font-13 m-b-30">
+
+                    </p>
+
+
+                    <table id="datatable1" class="table table-striped table-bordered" style="width:100%;font-size: 99%;">
+                      <thead>
+                        <tr class="display-8">
+						  <th>번호</th>	
+						  <th>등록명</th>
+						  <th>지급월</th>
+						  <th>급여타입</th>
+
+						  <th>파일명</th>
+						  
+						  <th>등록일</th>
+						  <th>노출여부</th>
+						  <th>비고</th>
+                        </tr>
+                      </thead>
+
+
+					<?php
+						
+						$sql = "select * from $billTbl where db_state = 'Y' order by seq  desc  ";
+						$res = mysqli_query($cCon, $sql)  or errDsp(mysqli_error($cCon)); ;
+						$cnt = mysqli_num_rows($res) ;
+						testing_dsp($sql) ;
+
+
+						
+					?>
+                      <tbody>
+
+					  <?php 
+						while($row =  mysqli_fetch_array($res))
+						{
+							$bill_seq = $row['seq'] ;
+
+							$user_display = $row['user_display'] ;
+
+
+							if($user_display == "Y")
+							{
+								$userDsp =   "<button  type=\"button\"  class=\"btn btn-outline-success btn-sm\"  onclick=\"changeUserDispay('$bill_seq', '$user_display');\">강사/서포터즈 노출 </button>";
+							}
+							else 
+							{
+								$userDsp =   "<button  type=\"button\"  class=\"btn btn-outline-warning btn-sm\" onclick=\"changeUserDispay('$bill_seq', '$user_display');\">강사/서포터즈 미노출 </button>";
+							}
+
+					  
+					?>
+                        <tr>
+						  <td class=""> <?= $cnt ?> </td>	
+						  <td onclick="billView('<?=$row['seq']?>');"><i class="fa fa-gears"></i>
+						  	<?= $row['title'] ?>						  
+						  </td>
+						  
+						  <td> <?= $row['month'] ?>	 </td>
+						  <td> <?= $row['bill_type'] ?>	 </td>
+						  <td> <?= $row['file_name'] ?>	 </td>
+						  <td> <?= substr($row['created_at'],0,10) ?></td>
+
+						  <td> <?= $userDsp ?></td>
+
+						  
+						  <td>
+								<button type="button" class="btn btn-sm btn-danger" onclick="delBill(<?= $row['seq'] ?>);">삭제</button>
+						  </td>
+                        </tr>
+
+					 <?php
+						$cnt --;
+					 }
+					 ?>
+
+                      </tbody>
+                    </table>
+                  </div>
+                  </div>
+              </div>
+            </div>
+
+
+
+                </div>
+              </div>
+
+
+
+
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- /page content -->
+
+		</div></div>
+        <!-- footer content -->
+        <?php
+			include_once ROOT_DIR."/inc/footer.html" ;
+		?>
+        <!-- /footer content -->
+      </div>
+    </div>
+  
+<?php
+	include_once ROOT_DIR."/lib/js.html" ;
+?>
+
+
+<script>
+
+$(document).ready(function() {
+    $("#datatable1").DataTable({
+
+		displayLength: 200, 
+		ordering: false,
+	});
+} );
+
+
+
+function billView(seq)
+{
+	var form = document.viewForm ;
+	form.mode.value = "view" ;
+	form.seq.value = seq ;
+	form.submit();
+}
+
+//===== 삭제 처리
+function delBill(seq) {
+
+	if(!confirm('삭제 하시겠습니까?')) {
+		return false;
+	}
+
+	var url = "<?=REL_DIR?>/ajax/ajax_bill.html";
+	$.ajax({
+	  type: "POST",
+	  url: url,
+	  data: {
+		mode: 'del',
+		seq: seq,
+	  },
+	  dataType: 'json',
+	  //dataType: 'text',
+	  success: function (result) {
+	
+		//alert(result);
+		//alert(result.success);
+		if (result.success == "delete") {
+			goClassNotice('삭제완료','급여현황이 삭제되었습니다','success');
+
+			var myTimer = setTimeout(function() {
+			  parent.document.location = './bill_new.html';
+			}, 1300);
+
+		  return;
+		} else {
+		  goClassNotice('삭제가 실패하였습니다.', 'error');
+		}
+		
+		},
+		error: function (e) {
+			alert('connect fail');
+		},
+	});
+}
+
+
+//===== 신청 취소
+function changeUserDispay(bill_data_seq, user_display) {
+
+	//alert(bill_data_seq + " " + user_display);
+
+	if(!confirm('노출여부를 수정 하시겠습니까?')) {
+		return false;
+	}
+
+	var url = "<?=REL_DIR?>/ajax/ajax_changeUserDispay.html";
+	$.ajax({
+	  type: "POST",
+	  url: url,
+	  data: {
+		bill_data_seq: bill_data_seq,
+		user_display: user_display,
+		mode: "change"
+	  },
+	  dataType: 'json',
+	 // dataType: 'text',
+	  success: function (result) {
+	
+		//alert(result);
+		//alert(result.success);
+		if (result.success == "change") {
+			goClassNotice('수정완료', ' 노출여부가 수정 완료 되었습니다.','success');
+
+			var myTimer = setTimeout(function() {
+			  parent.document.location = './bill.html';
+			}, 1200);
+
+		  return;
+		} else {
+		  goClassNotice('배정 정보 취소가  실패하였습니다.', 'error');
+		}
+		
+		},
+		error: function (e) {
+			alert('connect fail');
+		},
+	});
+}
+
+</script>
+
+<!-- estiVeiw.html 이전용 -->
+<form name='viewForm' method='post' action='billView_new.html' enctype='multipart/form-data' >
+<input type=hidden name=mode value="<?= $mode ?>">
+<input type=hidden name=seq value="">
+</form>	
+
+</body>
+</html>
+
