@@ -1,0 +1,430 @@
+<?php
+//== Root directory 설정
+$serverNameArr = explode("/", str_replace($_SERVER['DOCUMENT_ROOT'], "", __DIR__));
+$serverName = $serverNameArr[1];
+
+include_once $_SERVER['DOCUMENT_ROOT'] . "/$serverName/lib/define.html";
+
+//== header
+include_once ROOT_DIR . "/inc/header.html";
+
+?>
+
+<!-- 
+	로그인 alert 모듈
+	 -->
+<link rel="stylesheet" href="./css/common.css">
+<link rel="stylesheet" href="./css/login.css">
+<link rel="stylesheet" href="@sweetalert2/theme-minimal/minimal.css">
+<script src="https://fnj.i234.me/admin/js/sweetalert2.js"></script>
+<script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+
+
+<body class="login">
+	<div>
+		<a class="hiddenanchor" id="signup"></a>
+		<a class="hiddenanchor" id="signin"></a>
+
+		<div class="login login-with-news-feed">
+
+			<div class="news-feed">
+				<div class="news-image" style="background-color:#60abab;">
+					<lottie-player src="https://assets6.lottiefiles.com/packages/lf20_bpqri9y8.json" background="transparent" speed="1.0" style="width: 100%;height: 70%;" loop="" autoplay=""></lottie-player>
+
+					<p class="splash_font" style="color:white; font-size:4.5em; text-align:center; top: -1vh">2025 경기디지털배움터 시스템</p>
+					<p class="splash_font" style="color:white; font-size:3.2em; text-align:center; top: -2vh;">관리자 페이지</p>
+				</div>
+
+				<!-- <div class="news-caption">
+					<h4 class="caption-title"><b>오디놀</b> 관리자 페이지</h4>
+					<p>
+						하루 오분 디지털 놀이터
+					</p>
+				</div> -->
+			</div>
+
+
+			<div class="login-container">
+
+				<div class="login-header mb-30px">
+					<div class="brand">
+						<div class="d-flex align-items-center">
+							<!-- <span class="logo"></span> -->
+							<img class="image _ngcontent-sof-24 elevated" style="border-radius: 20%;height: 40px;width: 40px; border-width: 0; box-shadow: 0 1px 2px 0 rgb(60 64 67 / 30%), 0 1px 3px 1px rgb(60 64 67 / 15%);" src="./images/digital_short.png" alt=".">
+							&nbsp;
+							<b>Admin</b>istrator
+						</div>
+						<small>2025 경기디지털배움터 관리자</small>
+					</div>
+					<div class="icon">
+						<i class="fa fa-sign-in-alt" aria-hidden="true"></i>
+					</div>
+				</div>
+
+				<style>
+					.new_style {
+						display: block;
+						width: 100%;
+						padding: .4375rem .75rem;
+						font-size: .75rem;
+						font-weight: 300;
+						line-height: 1.5;
+						color: #20252a;
+						background-color: #fff;
+						background-clip: padding-box;
+						border: 1px solid #ced4da;
+						appearance: none;
+						border-radius: 4px;
+						transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out
+					}
+				</style>
+
+				<div class="login-content">
+					<form>
+						<div>
+							<input type="text" id="id" name="id" class="form-control new_style h-45px fs-13px" placeholder="아이디를 입력해주세요." required="" />
+						</div>
+						<div>
+							<input type="password" id="password" name="password" class="form-control new_style h-45px fs-13px" placeholder="비밀번호를 입력해주세요." required="" />
+						</div>
+						<div class="" style="padding-bottom:30px; margin-top:10%;">
+
+
+							<div style="float:left;">
+								<a style="height:100px;" class="alert alert-danger" href="#" onclick="funcLogin();"><b>로그인</b></a>
+							</div>
+
+							<div style="float:right">
+								<a class="alert alert-light" href="#" onclick="goClassNotice('관리자 요청','help@fnj.or.kr로 연락주세요','info', '5000');">비밀번호 찾기</a>
+							</div>
+
+						</div>
+
+
+						<div class="clearfix"></div>
+
+						<!-- 
+							<div class="separator">
+								<br>
+								<div class="col" style="padding: 0;">
+									<button id="sms_agree" type="button" class="btn btn-secondary form-control" onclick="location.href ='./join' " style="background-color:#3f74b5;">회원가입</button>
+								</div>
+							</div> -->
+
+						<br>
+						<div class="separator" style="text-align:center;">
+
+
+							<div class="alert alert-primary" role="alert">
+								<button type="button" class="close" data-dismiss="success" aria-label="Close"><span aria-hidden="true">×</span>
+								</button>
+								<strong></strong> 본 시스템은 Chrome에 최적화 되어 있습니다.
+							</div>
+
+							<div class="clearfix"></div>
+							<br />
+
+							<div>
+								<h1><i class="fa fa-pagelines"></i> <?= CORP_NAME ?> </h1>
+								<p> <?= CORP_TITLE ?> </p>
+							</div>
+						</div>
+					</form>
+					<?php
+					testing_dsp("session");
+					?>
+
+
+					<script>
+						//===== 로그인 처리
+						function funcLogin() {
+
+
+
+							var id = document.getElementById("id").value;
+							var password = document.getElementById("password").value;
+
+							if (!id) {
+								// alert('아이디를 입력해주세요.');
+								Swal.fire({
+									text: "아이디를 입력해주세요.",
+									html: '<p style="text-align:center;" class="on_txt">아이디를 입력해주세요.</p>' ,
+									icon: "warning",
+									confirmButtonText: "확인"
+								});
+								document.getElementById("id").focus();;
+								return false;
+							} else if (!password) {
+								// alert('비밀번호를 입력해주세요.');
+								Swal.fire({
+									text: "비밀번호를 입력해주세요.",
+									html: '<p style="text-align:center;" class="on_txt">비밀번호를 입력해주세요.</p>' ,
+									icon: "warning",
+									confirmButtonText: "확인"
+								});
+								document.getElementById("password").focus();;
+								return false;
+							}
+
+
+
+
+							var url = "<?= REL_DIR ?>/ajax/ajax_login.html";
+							var params = "id=" + id + "&password=" + password;
+
+
+
+							$.ajax({
+								type: "POST",
+								url: url,
+								data: {
+									id: id,
+									password: password
+								},
+
+								dataType: 'json',
+								//dataType:'text',
+								success: function(result) {
+									console.log(result);
+
+									switch (result.success) {
+										case "login":
+
+                                            //if (result.assign == "N") {
+                                            if (result.assign == "Nnotcheck") {
+												Swal.fire({
+													text: "관리자 승인 대기중입니다.",
+													icon: "warning",
+													confirmButtonText: "확인"
+												});
+												break;
+											}
+
+                                            //alert("login");
+
+											if (result.user_id == "csuAdmin") {
+												document.location = '<?= REL_DIR ?>/exam/examSurvey.html';
+											} else if (result.lv < 6) {
+												document.location = '<?= REL_DIR ?>/board/boardCoop.html';
+											} else {
+												document.location = '<?= REL_DIR ?>/board/boardOpCoop.html';
+											}
+											return;
+
+											break;
+										case "reset":
+											(async () => {
+												const {
+													value: formValues
+												} = await Swal.fire({
+													title: '비밀번호 재설정',
+													text: '초기 비밀번호를 재설정 해주세요.',
+													html: '<p style="text-align:center;margin:0 0 30px 0;">초기 비밀번호를 재설정 해주세요.</p>' +
+														'<div class="re_password">'+
+														'<p style="text-align:center;">휴대폰 뒤 4자리</p>' +
+														'<input type="password" id="swal-input1" class="swal2-input" maxlength="4">' +
+														'</div>'+
+														'<div class="re_password">'+
+														'<p style="text-align:center;">비밀번호 입력</p>' +
+														'<input type="password" id="swal-input2" class="swal2-input">' +
+														'</div>'+
+														'<div class="re_password">'+
+														'<p style="text-align:center;">비밀번호 확인</p>' +
+														'<input type="password" id="swal-input3" class="swal2-input">'+
+														'</div>',
+													focusConfirm: false,
+													preConfirm: () => {
+														if(document.getElementById('swal-input1').value.length !== 4){
+															Swal.showValidationMessage(
+																`본인확인 연락처는 뒤 4자리 입니다.`
+															);
+														}
+														if (document.getElementById('swal-input2').value != document.getElementById('swal-input3').value) {
+															Swal.showValidationMessage(
+																`비밀번호가 서로 다릅니다.`
+															);
+														}
+														if(document.getElementById('swal-input2').value.length <4){
+															Swal.showValidationMessage(
+																`비밀번호는 4자리 이상입니다.`
+															);
+														}
+														return [
+															document.getElementById('swal-input1').value,
+															document.getElementById('swal-input2').value
+														]
+													}
+												})
+
+												if (formValues) {
+													// Swal.fire(formValues[0] + " / " + formValues[1]);
+													reset(id, formValues[1],formValues[0]);
+												}
+
+											})()
+											break;
+										default:
+											Swal.fire({
+												text: "ID/PW가 일치하지 않습니다.",
+												icon: "error",
+												confirmButtonText: "확인"
+											});
+											break;
+									}
+
+								},
+								error: function(e) {
+									//alert('connect fail');
+									console.log(e);
+								}
+							});
+						}
+
+						function reset(id, data, cellphone) {
+							var url = "<?= REL_DIR ?>/ajax/ajax_login.html";
+							$.ajax({
+								type: "POST",
+								url: url,
+								data: {
+									id: id,
+									pass: data,
+									cellphone: cellphone,
+									mode: "reset"
+								},
+								dataType: 'json',
+								//dataType:'text',
+								success: function(result) {
+									console.log(result);
+									if (result.success == "success") {
+										Swal.fire({
+											title: "비밀번호 변경 완료",
+											text: "새로운 비밀번호로 로그인해주세요.",
+											icon: "success",
+											confirmButtonText: "확인",
+											willClose: function() {
+												location.reload();
+											}
+										});
+									}else if(result.success == "false"){
+										Swal.fire({
+												text: "본인확인 연락처가 일치하지 않습니다.",
+												icon: "error",
+												confirmButtonText: "확인"
+											});
+									}
+								},
+								error: function(e) {
+									//alert('connect fail');
+								}
+							});
+						}
+					</script>
+
+					<!-- <form action="index.html" method="GET" class="fs-13px">
+						<div class="form-floating mb-15px">
+							<input type="text" id="id" name="id" class="new_style h-45px fs-13px" placeholder="아이디를 입력해주세요.">
+						</div>
+						<div class="form-floating mb-15px">
+							<input type="password" id="password" name="password" placeholder="비밀번호를 입력해주세요." class="new_style h-45px fs-13px">
+						</div>
+						<div class="form-check mb-30px">
+							<input class="form-check-input" type="checkbox" value="1" id="rememberMe">
+							<label class="form-check-label" for="rememberMe">
+								비밀번호 저장
+							</label>
+						</div>
+						<div class="mb-15px">
+							<button type="button" style="background-color:#3f51b5; border-color: #673ab700;" class="btn btn-success d-block h-45px w-100 btn-lg fs-14px" onclick="funcLogin();return false;">로그인</button>
+						</div>
+						<div class="mb-40px pb-40px text-inverse">
+							비밀번호 찾기는 <a href="#" onclick="goClassNotice('관리자 요청','help@fnj.or.kr로 연락주세요','info', '5000');">여기</a>를 클릭하세요.
+						</div>
+						<hr class="bg-gray-600 opacity-2">
+						<div class="text-gray-600 text-center text-gray-500-darker mb-0">
+							<h1 style="font-size:2vh;"><i class="fa fa-pagelines" aria-hidden="true"></i>  (주)에프엔제이 </h1>
+							<p>  ©2021 FNJ Corp. All Rights Reserved. </p>
+						</div>
+					</form> -->
+				</div>
+
+			</div>
+
+		</div>
+		<!-- <div class="login_wrap">
+			
+			<div class="login_wrapper">
+				<div class="animate form login_form">
+					<section class="login_content">
+						<form>
+							<h1 style="font-size:19px;"><?= TAB_TITLE ?></h1>
+							<div>
+								<input type="text" id="id" name="id" class="form-control" placeholder="아이디를 입력해주세요." required="" />
+							</div>
+							<div>
+								<input type="password" id="password" name="password" class="form-control" placeholder="비밀번호를 입력해주세요." required="" />
+							</div>
+							<div style="padding-bottom:30px;">
+	
+	
+								<div style="float:left;">
+									<a style="height:100px;" class="alert alert-danger" href="#" onclick="funcLogin();"><b>로그인</b></a>
+								</div>
+	
+								<div style="float:right">
+									<a class="alert alert-light" href="#" onclick="goClassNotice('관리자 요청','help@fnj.or.kr로 연락주세요','info', '5000');">비밀번호 찾기</a>
+								</div>
+	
+							</div>
+	
+	
+							<div class="clearfix"></div>
+	
+							
+	
+							<br>
+							<div class="separator">
+								<p class="change_link" style="font-weight:bold;"><?= SLOGAN ?>
+								</p>
+	
+	
+								<div class="alert alert-primary" role="alert">
+									<button type="button" class="close" data-dismiss="success" aria-label="Close"><span aria-hidden="true">×</span>
+									</button>
+									<strong></strong> 본 시스템은 Chrome에 최적화 되어 있습니다.
+								</div>
+	
+								<div class="clearfix"></div>
+								<br />
+	
+								<div>
+									<h1><i class="fa fa-pagelines"></i> <?= CORP_NAME ?> </h1>
+									<p> <?= CORP_TITLE ?> </p>
+								</div>
+							</div>
+						</form>
+					</section>
+				</div>
+	
+	
+	
+	
+				
+	
+	
+	
+	
+			</div>
+
+		</div> -->
+
+	</div>
+
+
+	<?php
+	include_once ROOT_DIR . "/lib/js.html";
+	?>
+
+
+</body>
+
+</html>
