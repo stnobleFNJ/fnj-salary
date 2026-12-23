@@ -204,6 +204,9 @@ include_once ROOT_DIR . "/inc/header.html";
 
 											if (result.user_id == "csuAdmin") {
 												document.location = '<?= REL_DIR ?>/exam/examSurvey.html';
+											} else if (result.lv == 1) {
+												//== lv1 임직원: 급여관리를 첫 화면으로
+												document.location = '<?= REL_DIR ?>/teacher/billo.html';
 											} else if (result.lv < 6) {
 												document.location = '<?= REL_DIR ?>/board/boardCoop.html';
 											} else {
